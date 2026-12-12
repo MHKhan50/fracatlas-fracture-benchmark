@@ -77,6 +77,8 @@ In short: pretraining matters (every pretrained model beats the CNN trained from
 best and the most stable across seeds, DINOv2 features are strong frozen but fine-tuning them varies a lot between
 seeds, and the detector ranks images well but localises fractures only moderately.
 
+![Referral and accuracy by body region](paper/figures/fig_region_referral.png)
+
 ## Release: ONNX models and browser app
 
 `notebooks/kaggle_fracatlas_release.ipynb` (CPU) takes the output of the training notebook, exports the released
