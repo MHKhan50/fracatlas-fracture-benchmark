@@ -267,7 +267,16 @@ $\max(p,1-p)$; validation threshold).}
 the best average precision (0.835) and, at its validation threshold, finds 78\% of fractured images with 93\%
 specificity (85 true and 34 false positives, 24 missed fractures). The frozen probe's threshold lands at a higher
 sensitivity (0.82) but at the cost of 103 false positives against ConvNeXt's 34. Requiring 90\% sensitivity, ConvNeXt
-keeps a specificity of 0.76; the other models fall to 0.45--0.66.
+keeps a specificity of 0.76; the other models fall to 0.45--0.66. Figure~\ref{fig:ops} places these operating points in ROC space.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.6\linewidth]{figures/fig_operating_points.pdf}
+  \caption{Operating points of the seed ensembles on the test set (values of Tables~\ref{tab:main}
+  and~\ref{tab:op}): at the validation threshold (circles), at 90\% specificity (squares) and at 90\% sensitivity
+  (triangles).}
+  \label{fig:ops}
+\end{figure}
 
 \paragraph{Where the models fail.} Table~\ref{tab:region} and Figure~\ref{fig:region} (left) break the results down
 by body region. For every model, leg images are the weakest of the three well-populated groups: ConvNeXt reaches
@@ -313,7 +322,15 @@ DINOv2-S fine-tuned & 0.72 / 0.88 & 0.76 / 0.90 & 0.81 / 0.92 & 0.85 / 0.94 & 0.
 model, to 0.036 for ConvNeXt, but cannot fix a weak ranking: the small CNN remains at 0.151 after scaling, because many
 of its test probabilities sit in the uncertain middle. For single seeds the picture is similar (ConvNeXt 0.066 to
 0.042 on average), except for fine-tuned DINOv2, whose mean single-seed ECE does not improve (0.150 to 0.152): a
-temperature fitted on validation data does not carry over to the test set for its less stable seeds.
+temperature fitted on validation data does not carry over to the test set for its less stable seeds. Figure~\ref{fig:models} shows discrimination and calibration of the four ensembles together.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_models.pdf}
+  \caption{Seed-ensemble AUROC with 95\% bootstrap intervals (left) and expected calibration error before and
+  after temperature scaling (right), 614 test images (values of Table~\ref{tab:main}).}
+  \label{fig:models}
+\end{figure}
 
 \paragraph{Detector.} YOLO11s reaches box precision 0.438, recall 0.346, mAP@0.5 0.321 and mAP@0.5:0.95 0.143 on the
 test images. This is lower than the 0.562 reported in the dataset paper, but the two numbers are not comparable: that
