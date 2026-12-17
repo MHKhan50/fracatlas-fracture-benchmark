@@ -116,8 +116,12 @@ def draw(cases: List[Dict], out: Path, threshold: float) -> None:
 
     reds = LinearSegmentedColormap.from_list("reds_alpha", [(0.78, 0.06, 0.18, 0.0), (0.78, 0.06, 0.18, 0.75)])
     n = len(cases)
-    fig, axes = plt.subplots(1, n, figsize=(2.3 * n, 2.9))
-    axes = np.atleast_1d(axes)
+    cols = 3 if n > 3 else n
+    rows = int(np.ceil(n / cols))
+    fig, axes = plt.subplots(rows, cols, figsize=(7.0, 3.0 * rows), layout="constrained")
+    axes = np.atleast_1d(axes).ravel()
+    for ax in axes[n:]:
+        ax.axis("off")
     for ax, c in zip(axes, cases):
         size = c["canvas"].shape[0]
         ys, xs = np.nonzero(c["canvas"] > 0)
@@ -132,10 +136,11 @@ def draw(cases: List[Dict], out: Path, threshold: float) -> None:
         ax.set_xlim(crop[0], crop[1]); ax.set_ylim(crop[3], crop[2]); ax.axis("off")
         colour = {"fracture found": BLUE, "fracture missed": RED, "false alarm": RED,
                   "referred to clinician": YELLOW}[c["kind"]]
-        ax.set_title(f"{c['kind']}\n{c['region']}, p = {c['p']:.2f}", fontsize=8, color=colour)
-    fig.tight_layout(pad=0.3)
+        ax.set_title(f"{c['kind']}\n{c['region']}, p = {c['p']:.3f}", fontsize=8.5, color=colour)
     out.mkdir(parents=True, exist_ok=True)
     fig.savefig(out / "fracatlas_cases.pdf"); fig.savefig(out / "fracatlas_cases.png", dpi=200)
+    np.savez_compressed(out / "cases.npz", **{f"{k}_{i}": np.asarray(c[k], dtype=object if k in ("kind", "region") else None)
+                                             for i, c in enumerate(cases) for k in ("canvas", "heat", "boxes", "p", "kind", "region")})
     plt.close(fig)
 
 
@@ -182,3 +187,12 @@ def run(root: str, df: pd.DataFrame, onnx_file: str, cfg: dict, out_dir: str, pa
     scores.to_csv(out / "test_scores_released_model.csv", index=False)
     (out / "case_figure.json").write_text(json.dumps(summary, indent=1))
     return summary
+
+
+def redraw(npz_file: str, out_dir: str) -> None:
+    """Draw the figure again from the saved arrays (no model or data needed)."""
+    z = np.load(npz_file, allow_pickle=True)
+    n = len([k for k in z.files if k.startswith("canvas_")])
+    cases = [{"canvas": z[f"canvas_{i}"], "heat": z[f"heat_{i}"], "boxes": [tuple(b) for b in z[f"boxes_{i}"]],
+              "p": float(z[f"p_{i}"]), "kind": str(z[f"kind_{i}"]), "region": str(z[f"region_{i}"])} for i in range(n)]
+    draw(cases, Path(out_dir), 0.0)

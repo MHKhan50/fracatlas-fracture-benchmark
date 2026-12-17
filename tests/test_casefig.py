@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from fracatlas_bench.casefig import choose_cases, draw, letterbox, occlusion_map, yolo_boxes
+from fracatlas_bench.casefig import choose_cases, draw, letterbox, occlusion_map, redraw, yolo_boxes
 
 
 def test_letterbox_and_boxes(tmp_path):
@@ -42,3 +42,13 @@ def test_draw_writes_files(tmp_path):
              for k in ("fracture found", "fracture missed", "false alarm", "referred to clinician")]
     draw(cases, tmp_path, 0.5)
     assert (tmp_path / "fracatlas_cases.pdf").exists() and (tmp_path / "fracatlas_cases.png").exists()
+
+
+def test_redraw_from_saved_arrays(tmp_path):
+    canvas = np.zeros((32, 32), np.uint8); canvas[4:28, 8:24] = 120
+    cases = [{"kind": "fracture found", "region": "hand", "p": 0.9, "canvas": canvas, "boxes": [(10, 10, 20, 20)],
+              "heat": np.ones((32, 32))}, {"kind": "false alarm", "region": "leg", "p": 0.8, "canvas": canvas,
+              "boxes": [], "heat": np.zeros((32, 32))}]
+    draw(cases, tmp_path / "a", 0.5)
+    redraw(str(tmp_path / "a" / "cases.npz"), str(tmp_path / "b"))
+    assert (tmp_path / "b" / "fracatlas_cases.png").exists()
