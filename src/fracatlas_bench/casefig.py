@@ -20,6 +20,22 @@ import pandas as pd
 RED, BLUE, YELLOW, GREEN = "#C8102E", "#1F4E9C", "#E3A800", "#5FA65A"
 
 
+def open_gray(path):
+    """Grayscale image; a few FracAtlas JPEGs end a few bytes early and are decoded as far as the data goes, exactly
+    as in training (fracatlas_bench.train)."""
+    from PIL import Image, ImageFile
+    try:
+        return Image.open(path).convert("L")
+    except OSError as err:
+        if "truncated" not in str(err):
+            raise
+        ImageFile.LOAD_TRUNCATED_IMAGES = True
+        try:
+            return Image.open(path).convert("L")
+        finally:
+            ImageFile.LOAD_TRUNCATED_IMAGES = False
+
+
 def letterbox(gray: np.ndarray, size: int) -> tuple:
     """Fit a grey image into size x size with zero padding (as the release preprocessing). Returns canvas, scale, offset."""
     from PIL import Image
@@ -142,7 +158,7 @@ def run(root: str, df: pd.DataFrame, onnx_file: str, cfg: dict, out_dir: str, pa
     test = df[df.split == "test"].reset_index(drop=True)
     rows, prepared = [], {}
     for r in test.itertuples():
-        gray = np.asarray(Image.open(r.path).convert("L"))
+        gray = np.asarray(open_gray(r.path))
         canvas, s, off = letterbox(gray, cfg["size"])
         x = normalise(canvas, cfg["mean"], cfg["std"])
         rows.append({"image_id": r.image_id, "fractured": int(r.fractured), "region": r.region, "p": float(prob(x)[0])})
