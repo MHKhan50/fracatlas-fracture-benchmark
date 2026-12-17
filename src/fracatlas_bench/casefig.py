@@ -6,7 +6,8 @@ Cases are chosen by a fixed rule on the test split, not by eye:
   * the non-fractured image with the highest score (false alarm),
   * the fractured image that the app refers to a clinician with the score closest to 0.5.
 The occlusion map is model-agnostic (works on the ONNX file): a grey patch slides over the image and the map shows
-how much the fracture probability drops when each region is hidden.
+how much the fracture logit drops when each region is hidden. The logit is used rather than the probability because
+near 0 or 1 the probability barely moves, so a probability map of a confident case would be mostly noise.
 """
 from __future__ import annotations
 
@@ -153,12 +154,15 @@ def run(root: str, df: pd.DataFrame, onnx_file: str, cfg: dict, out_dir: str, pa
     inp = sess.get_inputs()[0].name
     batched = not isinstance(sess.get_inputs()[0].shape[0], int)
 
-    def prob(x: np.ndarray) -> np.ndarray:
+    def logit(x: np.ndarray) -> np.ndarray:
         if batched:
             z = sess.run(None, {inp: x})[0][:, 0]
         else:
             z = np.array([sess.run(None, {inp: x[i:i + 1]})[0][0, 0] for i in range(len(x))])
-        return 1 / (1 + np.exp(-z / cfg["temperature"]))
+        return z / cfg["temperature"]
+
+    def prob(x: np.ndarray) -> np.ndarray:
+        return 1 / (1 + np.exp(-logit(x)))
 
     test = df[df.split == "test"].reset_index(drop=True)
     rows, prepared = [], {}
@@ -176,14 +180,24 @@ def run(root: str, df: pd.DataFrame, onnx_file: str, cfg: dict, out_dir: str, pa
         label = Path(root) / "Annotations" / "YOLO" / (Path(path).stem + ".txt")
         cases.append({"image_id": c.image_id, "kind": c.kind, "region": c.region, "p": c.p, "fractured": c.fractured,
                       "canvas": canvas, "boxes": yolo_boxes(label, w, h, s, off) if c.fractured else [],
-                      "heat": occlusion_map(x, prob, patch, stride)})
+                      "heat": occlusion_map(x, logit, patch, stride)})
     out = Path(out_dir)
     draw(cases, out, cfg["threshold"])
+    for c in cases:
+        m = np.zeros(c["heat"].shape, bool)
+        for (x0, y0, x1, y1) in c["boxes"]:
+            m[int(max(y0 - 16, 0)):int(y1 + 16), int(max(x0 - 16, 0)):int(x1 + 16)] = True
+        pos = np.clip(c["heat"], 0, None)
+        c["max_logit_drop"] = round(float(c["heat"].max()), 3)
+        c["share_of_drop_near_boxes"] = round(float(pos[m].sum() / pos.sum()), 3) if pos.sum() > 0 and m.any() else None
+        c["box_area_share"] = round(float(m.mean()), 3) if m.any() else None
     summary = {"rule": __doc__.split("\n\n")[1].strip(), "threshold": cfg["threshold"],
                "refer_below_confidence": cfg["refer_below_confidence"], "patch": patch, "stride": stride,
                "test_images": len(scores),
                "cases": [{k: c[k] for k in ("image_id", "kind", "region", "fractured")} | {"p": round(c["p"], 4),
-                         "boxes": len(c["boxes"])} for c in cases]}
+                         "boxes": len(c["boxes"]), "max_logit_drop": c["max_logit_drop"],
+                         "share_of_drop_near_boxes": c["share_of_drop_near_boxes"],
+                         "box_area_share": c["box_area_share"]} for c in cases]}
     scores.to_csv(out / "test_scores_released_model.csv", index=False)
     (out / "case_figure.json").write_text(json.dumps(summary, indent=1))
     return summary
