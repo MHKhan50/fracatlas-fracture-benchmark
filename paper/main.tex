@@ -317,6 +317,31 @@ DINOv2-S fine-tuned & 0.72 / 0.88 & 0.76 / 0.90 & 0.81 / 0.92 & 0.85 / 0.94 & 0.
 \end{tabular}
 \end{table}
 
+\paragraph{Example cases.} Figure~\ref{fig:cases} shows six test images scored by the released ConvNeXt-Tiny (seed 1,
+temperature-scaled), chosen by a fixed rule rather than by eye: the two fractured images with the highest score, the
+two with the lowest, the normal image with the highest score and the fractured image referred with a score closest to
+0.5. The red overlay is an occlusion map \citep{zeiler2014visualizing}: a $48 \times 48$ grey patch slides over the
+image and the map shows how much the logit drops where it is hidden. We measure on the logit because the probability
+of a confident case barely moves. The maps do not single out the fractures. For the two confident detections the
+share of the logit drop within 16 pixels of a reference box (0.12 and 0.04) is close to the share of the image those
+regions cover (0.08 and 0.04), and no single patch moves the logit by more than 0.36, so the evidence is spread over
+the image rather than tied to the fracture; for the femur radiograph the largest drop lies at the top of the intramedullary nail. For the
+referred hand radiograph none of the drop falls near the fracture at the wrist. One of the two missed ankle fractures
+concentrates the drop near its boxes (0.22 against 0.03 of the image) without the score rising. With six images
+these are observations, not a test of what the model uses. The counts over the whole test set carry the main
+message: the released model misses 27 of 109 fractured images at its validation threshold, 24 of them with confidence
+above 0.8, so the referral rule passes them on as confident negatives; of its 34 false alarms, 6 are confident.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{figures/fig_cases.png}
+  \caption{Six test radiographs scored by the released ConvNeXt-Tiny, chosen by the rule in the text. Title colour:
+  blue correct, red wrong, yellow referred. Green boxes: reference fracture boxes. Red overlay: drop in the fracture
+  logit when a $48 \times 48$ patch is hidden (darker is larger; scaled per image). Selection rule, scores of all
+  614 test images and the per-case numbers are in \code{results/case\_figure/}.}
+  \label{fig:cases}
+\end{figure}
+
 \paragraph{Calibration.} Before scaling, the small CNN is badly calibrated (ECE 0.182) and the DINOv2 probe moderately
 (0.139); ConvNeXt is already reasonable (0.057). Temperature scaling fitted on validation data lowers the ensembles' ECE for every
 model, to 0.036 for ConvNeXt, but cannot fix a weak ranking: the small CNN remains at 0.151 after scaling, because many

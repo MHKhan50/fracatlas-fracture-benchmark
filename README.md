@@ -79,6 +79,15 @@ seeds, and the detector ranks images well but localises fractures only moderatel
 
 ![Referral and accuracy by body region](paper/figures/fig_region_referral.png)
 
+### Example cases
+
+Six test images scored by the released ConvNeXt-Tiny, chosen by a fixed rule (`src/fracatlas_bench/casefig.py`,
+`notebooks/fracatlas_case_figure_cpu.ipynb`), with logit-occlusion maps and the reference boxes. The maps do not single
+out the fractures, and most misses are confident: 24 of the 27 missed fractures have confidence above 0.8, so the
+referral rule passes them on as negatives.
+
+![Example cases with occlusion maps](results/case_figure/fracatlas_cases.png)
+
 ## Release: ONNX models and browser app
 
 `notebooks/kaggle_fracatlas_release.ipynb` (CPU) takes the output of the training notebook, exports the released

@@ -1,0 +1,76 @@
+{
+ "rule": "Cases are chosen by a fixed rule on the test split, not by eye:\n  * the two fractured images with the highest score (correct, confident),\n  * the two fractured images with the lowest score (missed fractures),\n  * the non-fractured image with the highest score (false alarm),\n  * the fractured image that the app refers to a clinician with the score closest to 0.5.\nThe occlusion map is model-agnostic (works on the ONNX file): a grey patch slides over the image and the map shows\nhow much the fracture logit drops when each region is hidden. The logit is used rather than the probability because\nnear 0 or 1 the probability barely moves, so a probability map of a confident case would be mostly noise.",
+ "threshold": 0.37005003067843817,
+ "refer_below_confidence": 0.8,
+ "patch": 48,
+ "stride": 16,
+ "test_images": 614,
+ "cases": [
+  {
+   "image_id": "IMG0002370.jpg",
+   "kind": "fracture found",
+   "region": "multiple",
+   "fractured": 1,
+   "p": 0.9954,
+   "boxes": 1,
+   "max_logit_drop": 0.357,
+   "share_of_drop_near_boxes": 0.121,
+   "box_area_share": 0.081
+  },
+  {
+   "image_id": "IMG0002300.jpg",
+   "kind": "fracture found",
+   "region": "hand",
+   "fractured": 1,
+   "p": 0.9952,
+   "boxes": 2,
+   "max_logit_drop": 0.114,
+   "share_of_drop_near_boxes": 0.035,
+   "box_area_share": 0.035
+  },
+  {
+   "image_id": "IMG0003184.jpg",
+   "kind": "fracture missed",
+   "region": "leg",
+   "fractured": 1,
+   "p": 0.005,
+   "boxes": 1,
+   "max_logit_drop": 0.121,
+   "share_of_drop_near_boxes": 0.008,
+   "box_area_share": 0.015
+  },
+  {
+   "image_id": "IMG0002424.jpg",
+   "kind": "fracture missed",
+   "region": "leg",
+   "fractured": 1,
+   "p": 0.0059,
+   "boxes": 2,
+   "max_logit_drop": 0.362,
+   "share_of_drop_near_boxes": 0.215,
+   "box_area_share": 0.026
+  },
+  {
+   "image_id": "IMG0001179.jpg",
+   "kind": "false alarm",
+   "region": "leg",
+   "fractured": 0,
+   "p": 0.9706,
+   "boxes": 0,
+   "max_logit_drop": 0.414,
+   "share_of_drop_near_boxes": null,
+   "box_area_share": null
+  },
+  {
+   "image_id": "IMG0001938.jpg",
+   "kind": "referred to clinician",
+   "region": "hand",
+   "fractured": 1,
+   "p": 0.5021,
+   "boxes": 1,
+   "max_logit_drop": 0.483,
+   "share_of_drop_near_boxes": 0.0,
+   "box_area_share": 0.023
+  }
+ ]
+}
